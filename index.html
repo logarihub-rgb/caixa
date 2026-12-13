@@ -611,7 +611,7 @@ function ouvir(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
    Abre do celular na hora (cache) e atualiza por trás. Lançamento aparece na hora e vai para o servidor numa fila. */
 const API='https://script.google.com/macros/s/AKfycbxjWT6DQ8x0DDpiM90QPeMKbzM9Na9yrV9I9Bj7ushiWNXoiAdPK_FuQ59IovZHwVpDEw/exec';
 const TEC_API='https://script.google.com/macros/s/AKfycbyQv3EXg8p4_41qEuMetFS5D7rf9SCjlbpyPJ3i71U3NaOEJM9qj5SaHOn49GnSwUYc/exec';
-const VER='caixa-v7';
+const VER='caixa-v8';
 const CATS=['Aluguel','Água','Luz','Telefone e internet','Impostos','Compra de tecido','Costura (oficinas)','Corte','Salários','Frete','Embalagem','Ads e taxas','Cartão','Outros'];
 let NEG=(()=>{try{return localStorage.getItem('cx_neg')||'conf'}catch(e){return 'conf'}})(),PIN='',D=null,TAB='hoje',SEGC='fixas',FILA=[],ENV=false,CARR=false;
 
@@ -697,9 +697,9 @@ function ocorr(ate){const L=[],H=hoje(),C=(D&&D.contas)||{};
   Object.entries(C).forEach(([id,c])=>{if(!c||c.cfg||c.off)return;
     if(c.rec==='mensal'){const d0=c.desde||H.slice(0,7);let y=+d0.slice(0,4),m=+d0.slice(5,7);
       for(let k=0;k<36;k++){const mk=y+'-'+pad(m),dia=Math.min(+c.dia||1,ultDia(y,m)),venc=mk+'-'+pad(dia);if(venc>ate)break;
-        const pg=(c.pagos||{})[mk];if(!(c.ate&&mk>c.ate))L.push({id,mk,c,neg:c.neg||'conf',ds:c.ds,cat:c.cat,t:c.t||'pagar',a:c.a||'emp',v:pg?+pg.v:(+c.v||0),varia:!(+c.v),venc,pago:!!pg,pagoEm:pg&&pg.em,fixa:1});
+        const pg=(c.pagos||{})[mk];if(!(c.ate&&mk>c.ate))L.push({id,mk,c,info:c.alerta?1:0,neg:c.neg||'conf',ds:c.ds,cat:c.cat,t:c.t||'pagar',a:c.a||'emp',v:pg?+pg.v:(+c.v||0),varia:!(+c.v),venc,pago:!!pg,pagoEm:pg&&pg.em,fixa:1});
         m++;if(m>12){m=1;y++}}}
-    else if(c.venc&&c.venc<=ate)L.push({id,c,neg:c.neg||'conf',ds:c.ds,cat:c.cat,t:c.t||'pagar',a:c.a||'emp',v:c.pago?(+c.vPago||+c.v||0):(+c.v||0),varia:!(+c.v),venc:c.venc,pago:!!c.pago,pagoEm:c.pagoEm});
+    else if(c.venc&&c.venc<=ate)L.push({id,c,info:c.alerta?1:0,neg:c.neg||'conf',ds:c.ds,cat:c.cat,t:c.t||'pagar',a:c.a||'emp',v:c.pago?(+c.vPago||+c.v||0):(+c.v||0),varia:!(+c.v),venc:c.venc,pago:!!c.pago,pagoEm:c.pagoEm});
   });
   const sab=proxSab();if(sab<=ate){if(ofiTotal()>0.005)L.push({auto:'prod',neg:'conf',ds:'Oficinas de costura · pagamento de sábado',cat:'Costura (oficinas)',t:'pagar',a:'emp',v:ofiTotal(),venc:sab,pago:false});if((D&&D.corte)>0.005)L.push({auto:'prod',neg:'conf',ds:'Oficina de corte · pagamento de sábado',cat:'Corte',t:'pagar',a:'emp',v:D.corte,venc:sab,pago:false})}
   if(0&&D&&D.tec)(D.tec.meu||[]).forEach(b=>{if(b.venc&&b.venc<=ate)L.push({auto:'tecido',ds:b.ds,cat:'Compra de tecido',t:'pagar',a:'emp',v:b.v,venc:b.venc,pago:false})});
@@ -727,7 +727,7 @@ function linha(o,podePagar){const H=hoje(),atr=!o.pago&&o.venc<H,hj=o.venc===H;
   const cor=o.t==='receber'?'var(--ok)':atr?'var(--bad)':'var(--ink)';
   const quando=o.pago?'pago '+dbr(o.pagoEm):atr?'venceu '+dbr(o.venc)+' · '+Math.round((new Date(H)-new Date(o.venc))/864e5)+' d':hj?'vence hoje':dsem(o.venc)+' '+dbr(o.venc);
   const btn=o.pago||!podePagar?'':o.auto?'':`<button class="pg" onclick="event.stopPropagation();pagar('${o.id}','${o.mk||''}')">${o.t==='receber'?'Recebi':'Paguei'}</button>`;
-  return `<div class="todo cx${atr?' atr':''}" ${o.id?`onclick="fConta('${o.id}')"`:''}><span class="ic" style="background:var(--soft);color:var(--acc)">${ICAT[o.cat]||(o.t==='receber'?'↘':'•')}</span><span class="tx"><b>${esc(o.ds)}</b><small>${quando}${o.info?' · fora da conta':''}${o.auto==='tecido'?' · paga no app Tecido':o.auto==='prod'?' · paga no app Produção':''}${o.fixa?' · todo mês':''}${o.a==='pes'?' · pessoal':''}</small></span><span class="vl" style="color:${cor}">${o.varia&&!o.pago?'<small>valor varia</small>':brl(o.v)}</span>${btn}</div>`}
+  return `<div class="todo cx${atr?' atr':''}" ${o.id?`onclick="fConta('${o.id}')"`:''}><span class="ic" style="background:var(--soft);color:var(--acc)">${ICAT[o.cat]||(o.t==='receber'?'↘':'•')}</span><span class="tx"><b>${esc(o.ds)}</b><small>${quando}${o.info?' · só alerta, fora da conta':''}${o.auto==='tecido'?' · paga no app Tecido':o.auto==='prod'?' · paga no app Produção':''}${o.fixa?' · todo mês':''}${o.a==='pes'?' · pessoal':''}</small></span><span class="vl" style="color:${cor}">${o.varia&&!o.pago?'<small>valor varia</small>':brl(o.v)}</span>${btn}</div>`}
 
 const negChips=()=>`<div class="chips negc">${[['conf','Confecção'],['tec','Tecido'],['tudo','Tudo']].map(([k,l])=>`<button class="${NEG===k?'on':''}" onclick="NEG='${k}';try{localStorage.setItem('cx_neg','${k}')}catch(e){};render()">${l}</button>`).join('')}</div>`;
 function vHoje(){const H=hoje(),A=abertas(maisDias(H,30)),pag=A.filter(o=>o.t==='pagar');
