@@ -526,6 +526,12 @@ body.lg-tem-fab nav,body.lg-tem-fab nav.tabs{right:80px!important}
 select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#141210;color:var(--ink)}
 .chips button{border-radius:8px!important}
 .btn.sec{background:transparent;color:var(--acc)}
+.calh{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 6px}.calh b{font:800 22px var(--serif);text-transform:capitalize}.calh button{background:var(--card);border:1px solid var(--line);color:var(--acc);border-radius:10px;width:40px;height:36px;font-size:20px}
+.calk{display:flex;gap:14px;font-size:12.5px;color:var(--mut);margin:0 4px 10px}.calk b{color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal i{font-style:normal;text-align:center;font-size:10.5px;color:var(--mut);padding:2px 0}
+.cd{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:56px;padding:4px 3px 3px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px}
+.cd em{font-style:normal;font-size:12px;color:var(--mut);align-self:flex-start;margin-left:3px}.cd small{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}.cd u{display:flex;gap:2px;text-decoration:none}.cd s{display:block;width:6px;height:6px;border-radius:50%}
+.cd.hj{border-color:var(--acc)}.cd.hj em{color:var(--acc);font-weight:800}.cd.sel{background:#2a2419;border-color:var(--gold-2,#e2bd68)}.cd.atr small{color:var(--bad)}.cd.ok small{color:var(--ok)}
 #fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;border:0;border-radius:30px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:800;font-size:13px;letter-spacing:.6px;padding:14px 20px;box-shadow:0 8px 22px rgba(0,0,0,.6)}
 </style>
 </head>
@@ -602,7 +608,7 @@ function ouvir(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
    Abre do celular na hora (cache) e atualiza por trás. Lançamento aparece na hora e vai para o servidor numa fila. */
 const API='https://script.google.com/macros/s/AKfycbxjWT6DQ8x0DDpiM90QPeMKbzM9Na9yrV9I9Bj7ushiWNXoiAdPK_FuQ59IovZHwVpDEw/exec';
 const TEC_API='https://script.google.com/macros/s/AKfycbyQv3EXg8p4_41qEuMetFS5D7rf9SCjlbpyPJ3i71U3NaOEJM9qj5SaHOn49GnSwUYc/exec';
-const VER='caixa-v3';
+const VER='caixa-v4';
 const CATS=['Aluguel','Água','Luz','Telefone e internet','Impostos','Compra de tecido','Costura (oficinas)','Corte','Salários','Frete','Embalagem','Ads e taxas','Cartão','Outros'];
 let PIN='',D=null,TAB='hoje',SEGC='fixas',FILA=[],ENV=false,CARR=false;
 
@@ -734,9 +740,28 @@ function vProx(){const H=hoje(),A=ocorr(maisDias(H,45)).filter(o=>!o.pago||o.ven
   let ult='';A.filter(o=>!o.pago).forEach(o=>{const sem=o.venc<H?'Atrasadas':o.venc.slice(0,7);if(sem!==ult){ult=sem;const L=A.filter(x=>!x.pago&&(x.venc<H?'Atrasadas':x.venc.slice(0,7))===sem);h+=`<div class="sec-t"><span>${sem==='Atrasadas'?sem:MES[+sem.slice(5)-1]+' '+sem.slice(0,4)}</span><span>${brl0(soma(L,'pagar'))}</span></div>`}h+=linha(o,1)});
   if(!A.some(o=>!o.pago))h+='<p class="mut">Nada em aberto.</p>';return h}
 
-function vContas(){const C=Object.entries(D.contas||{}).filter(([k,c])=>k!=='cfg'&&c&&!c.cfg);
+
+/* ---------- calendário do mês ---------- */
+let CALM=null,CALD=null;
+function vCal(){const H=hoje();if(!CALM)CALM=H.slice(0,7);const y=+CALM.slice(0,4),m=+CALM.slice(5,7),nd=ultDia(y,m),ini=new Date(y,m-1,1).getDay();
+  const fim=CALM+'-'+pad(nd),L=ocorr(fim).filter(o=>o.venc.slice(0,7)===CALM),por={};L.forEach(o=>{(por[o.venc]=por[o.venc]||[]).push(o)});
+  const totM=soma(L.filter(o=>!o.pago),'pagar'),pagoM=L.filter(o=>o.pago&&o.t==='pagar').reduce((s,o)=>s+(+o.v||0),0);
+  const mv=d=>{let yy=y,mm=m+d;if(mm<1){mm=12;yy--}if(mm>12){mm=1;yy++}return yy+'-'+pad(mm)};
+  let h=`<div class="calh"><button onclick="CALM='${mv(-1)}';CALD=null;render()">‹</button><b>${['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][m-1]} ${y}</b><button onclick="CALM='${mv(1)}';CALD=null;render()">›</button></div>
+  <div class="calk"><span>A pagar <b>${brl0(totM)}</b></span><span>Pago <b style="color:var(--ok)">${brl0(pagoM)}</b></span></div>
+  <div class="cal">${['D','S','T','Q','Q','S','S'].map(d=>`<i>${d}</i>`).join('')}`;
+  for(let i=0;i<ini;i++)h+='<span></span>';
+  for(let d=1;d<=nd;d++){const ds=CALM+'-'+pad(d),O=por[ds]||[],ab=O.filter(o=>!o.pago&&o.t==='pagar'),v=soma(ab,'pagar'),atr=ab.length&&ds<H,tudo=O.length&&!ab.length;
+    h+=`<button class="cd${ds===H?' hj':''}${ds===CALD?' sel':''}${atr?' atr':''}${tudo?' ok':''}" onclick="CALD='${ds}';render()"><em>${d}</em>${O.length?`<small>${ab.length?(v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+'k':Math.round(v)):'✓'}</small><u>${O.slice(0,3).map(o=>`<s style="background:${o.pago?'var(--ok)':o.t==='receber'?'#6fa3d0':o.venc<H?'var(--bad)':'var(--acc)'}"></s>`).join('')}</u>`:''}</button>`}
+  h+='</div>';
+  const dia=CALD&&CALD.slice(0,7)===CALM?CALD:(CALM===H.slice(0,7)?H:null);
+  if(dia){const O=por[dia]||[];h+=`<div class="sec-t"><span>${dsem(dia)} ${dbr(dia)}</span><span>${O.length?brl0(soma(O.filter(o=>!o.pago),'pagar')):''}</span></div>`+(O.length?O.map(o=>linha(o,1)).join(''):'<p class="mut" style="margin:0 4px;font-size:13px">Nada neste dia.</p>')}
+  h+=`<button class="tog2" style="margin-top:14px" onclick="SEGC='fixas';CALV=0;render()">Ver lista de contas fixas e avulsas</button>`;
+  return h}
+let CALV=1;
+function vContas(){if(CALV)return vCal();const C=Object.entries(D.contas||{}).filter(([k,c])=>k!=='cfg'&&c&&!c.cfg);
   const fx=C.filter(([,c])=>c.rec==='mensal'&&!c.off),av=C.filter(([,c])=>c.rec!=='mensal'&&!c.pago),pg=C.filter(([,c])=>c.rec!=='mensal'&&c.pago).sort((a,b)=>String(b[1].pagoEm).localeCompare(String(a[1].pagoEm))).slice(0,40);
-  let h=`<h2 class="tt">Contas</h2><div class="chips">${[['fixas','Fixas · '+fx.length],['avulsas','Avulsas · '+av.length],['pagas','Pagas']].map(([k,l])=>`<button class="${SEGC===k?'on':''}" onclick="SEGC='${k}';render()">${l}</button>`).join('')}</div>`;
+  let h=`<button class="tog2" onclick="CALV=1;render()">‹ Calendário</button><h2 class="tt">Contas</h2><div class="chips">${[['fixas','Fixas · '+fx.length],['avulsas','Avulsas · '+av.length],['pagas','Pagas']].map(([k,l])=>`<button class="${SEGC===k?'on':''}" onclick="SEGC='${k}';render()">${l}</button>`).join('')}</div>`;
   if(SEGC==='fixas'){const tot=fx.filter(([,c])=>(c.t||'pagar')==='pagar').reduce((s,[,c])=>s+(+c.v||0),0);
     h+=`<p class="mut" style="font-size:12.5px;margin:0 4px 10px">Repetem todo mês no mesmo dia. Fixas somam ${brl(tot)}/mês (sem as que variam).</p>`;
     h+=fx.sort((a,b)=>(+a[1].dia||0)-(+b[1].dia||0)).map(([id,c])=>`<div class="todo cx" onclick="fConta('${id}')"><span class="ic" style="background:var(--soft);color:var(--acc)">${ICAT[c.cat]||'•'}</span><span class="tx"><b>${esc(c.ds)}</b><small>dia ${c.dia} · ${esc(c.cat||'')}${c.a==='pes'?' · pessoal':''}</small></span><span class="vl">${+c.v?brl(c.v):'<small>varia</small>'}</span></div>`).join('')||'<p class="mut">Nenhuma conta fixa ainda.</p>'}
