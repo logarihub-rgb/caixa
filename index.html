@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="Caixa">
 <title>Caixa · Logari</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch.png">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -531,7 +531,7 @@ select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);bo
 </head>
 <body>
 <div id="login">
-  <img class="lg-logo" src="icon-192.png" alt="" width="92" height="92">
+  <img class="lg-logo" src="icon-192.png?v=2" alt="" width="92" height="92">
   <h1>Caixa</h1>
   <p class="mut" style="margin:0;letter-spacing:3px;text-transform:uppercase;font-size:11px">Logari · Mooca</p><div class="rule"></div>
   <p class="mut" style="margin:0 0 10px">Digite seu PIN</p>
@@ -602,7 +602,7 @@ function ouvir(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
    Abre do celular na hora (cache) e atualiza por trás. Lançamento aparece na hora e vai para o servidor numa fila. */
 const API='https://script.google.com/macros/s/AKfycbxjWT6DQ8x0DDpiM90QPeMKbzM9Na9yrV9I9Bj7ushiWNXoiAdPK_FuQ59IovZHwVpDEw/exec';
 const TEC_API='https://script.google.com/macros/s/AKfycbyQv3EXg8p4_41qEuMetFS5D7rf9SCjlbpyPJ3i71U3NaOEJM9qj5SaHOn49GnSwUYc/exec';
-const VER='caixa-v1';
+const VER='caixa-v2';
 const CATS=['Aluguel','Água','Luz','Telefone e internet','Impostos','Compra de tecido','Costura (oficinas)','Corte','Salários','Frete','Embalagem','Ads e taxas','Cartão','Outros'];
 let PIN='',D=null,TAB='hoje',SEGC='fixas',FILA=[],ENV=false,CARR=false;
 
