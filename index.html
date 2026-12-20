@@ -536,6 +536,11 @@ select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);bo
 .cal{row-gap:8px}
 .negc{margin:12px 0 4px}.negc button{flex:1}
 #fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:7;border:0;border-radius:30px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:800;font-size:13px;letter-spacing:.6px;padding:14px 20px;box-shadow:0 8px 22px rgba(0,0,0,.6)}
+
+.lg-busca{display:flex;align-items:center;gap:8px;width:100%;margin:6px 0 10px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mut);font:inherit;font-size:15px;text-align:left;min-height:44px}
+.lg-crumb{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.lg-crumb .tog2{margin:0;min-height:36px;flex:none}.lg-tela{margin:0;font:800 20px/1.2 var(--serif)}
+.seg4{margin:0 0 6px}.seg4 button{flex:1;min-height:38px}
+#tqres h3{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1.4px;font-weight:600;margin:16px 4px 8px}
 </style>
 </head>
 <body>
@@ -593,7 +598,7 @@ select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);bo
 })();
 function mascote(cl){return`<svg viewBox="0 0 100 100" ${cl?`class="${cl}"`:""} aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#1d1a14" stroke="#c9a24d" stroke-width="4"/><line x1="50" y1="14" x2="50" y2="24" stroke="#c9a24d" stroke-width="3"/><circle cx="50" cy="12" r="4.5" fill="#f0c95c"/><rect x="24" y="24" width="52" height="42" rx="14" fill="#c9a24d"/><rect x="31" y="32" width="38" height="24" rx="9" fill="#14120e"/><circle cx="42" cy="44" r="5" fill="#8fae6b"/><circle cx="58" cy="44" r="5" fill="#8fae6b"/><path d="M44 51 Q50 55 56 51" stroke="#8fae6b" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M30 70 h40 l-4 14 h-32z" fill="#c9a24d"/><path d="M42 72 L50 82 L58 72" stroke="#14120e" stroke-width="3" fill="none"/></svg>`}
 function vAssist(){chLoad();
-  let h='<div class="chat" id="chat">';
+  let h=`<div class="chat" id="chat"><div class="lg-crumb" style="margin-bottom:auto"><button class="tog2" onclick="ir(PREV)">‹ ${esc(TELA_NOME[PREV]||'Hoje')}</button><h2 class="lg-tela">Vértice</h2></div>`;
   if(!CH.length)h+=`<div class="bav">${mascote()}<div class="msg bot"><h4>Vértice, seu assistente</h4>Pergunte do seu jeito. Exemplos:<br>• <b>o que pago hoje</b><br>• <b>quanto preciso esta semana</b><br>• <b>quanto devo de tecido</b><br>• <b>quanto devo às oficinas</b><br>• <b>a receber</b></div></div>`;
   h+=CH.map((m,i)=>m.eu?`<div class="msg eu">${esc(m.t)}</div>`:`<div class="bav">${mascote()}<div class="msg bot" onclick="if(!event.target.closest('.go,a,button'))falar(CH[${i}].h)" title="Toque para ouvir">${m.h}</div></div>`).join('')+'</div>';
   h+=`<div class="cbar"><div class="sg">${sugestoes().map(t=>`<button onclick="pergAssist('${t}')">${t}</button>`).join('')}</div><form onsubmit="event.preventDefault();const i=$('#cq');const v=i.value;i.value='';pergAssist(v)"><input id="cq" placeholder="Pergunte ou toque no 🎤" autocomplete="off" enterkeyhint="send"><button type="button" id="mic" class="mic" onclick="ouvir()" aria-label="Falar">🎤</button><button>Enviar</button></form></div>`;
@@ -623,7 +628,7 @@ const API='https://script.google.com/macros/s/AKfycbxjWT6DQ8x0DDpiM90QPeMKbzM9Na
 const TEC_API='https://script.google.com/macros/s/AKfycbyQv3EXg8p4_41qEuMetFS5D7rf9SCjlbpyPJ3i71U3NaOEJM9qj5SaHOn49GnSwUYc/exec';
 const VER='caixa-v9';
 const CATS=['Aluguel','Água','Luz','Telefone e internet','Impostos','Compra de tecido','Costura (oficinas)','Corte','Salários','Frete','Embalagem','Ads e taxas','Cartão','Outros'];
-let NEG=(()=>{try{return localStorage.getItem('cx_neg')||'conf'}catch(e){return 'conf'}})(),PIN='',D=null,TAB='hoje',SEGC='fixas',FILA=[],ENV=false,CARR=false,GEN=0;
+let NEG=(()=>{try{return localStorage.getItem('cx_neg')||'conf'}catch(e){return 'conf'}})(),PIN='',D=null,TAB='hoje',SEGC='cal',FILA=[],ENV=false,CARR=false,GEN=0;
 
 const $=s=>document.querySelector(s);
 const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -747,21 +752,21 @@ function vHoje(){const H=hoje(),A=abertas(maisDias(H,30)),pag=A.filter(o=>o.t===
   const atr=pag.filter(o=>o.venc<H),hj=pag.filter(o=>o.venc===H),s7=pag.filter(o=>o.venc>H&&o.venc<=maisDias(H,7));
   const rec=A.filter(o=>o.t==='receber'&&o.venc<=maisDias(H,7));
   const tHoje=soma(atr.concat(hj),'pagar'),n=atr.length+hj.length;
-  let h=negChips()+`<div class="hero"><div class="hl">Pagar hoje</div><div class="num">${brl0(tHoje)}</div><div class="sub">${n?n+' conta'+(n>1?'s':'')+(atr.length?' · '+atr.length+' atrasada'+(atr.length>1?'s':''):''):'Nada para pagar hoje'}</div></div>`;
+  let h=`<button class="lg-busca" onclick="abrirBusca()"><span aria-hidden="true">🔍</span>Buscar conta ou tela: aluguel, luz, pagas…</button>`+negChips()+`<div class="hero"><div class="hl">Pagar hoje</div><div class="num">${brl0(tHoje)}</div><div class="sub">${n?n+' conta'+(n>1?'s':'')+(atr.length?' · '+atr.length+' atrasada'+(atr.length>1?'s':''):''):'Nada para pagar hoje'}</div></div>`;
+  if(atr.length)h+=`<div class="sec-t"><span style="color:var(--bad)">Atrasadas</span></div>`+atr.map(o=>linha(o,1)).join('');
+  h+=`<div class="sec-t"><span>Hoje · ${dsem(H)} ${dbr(H)}</span></div>`+(hj.length?hj.map(o=>linha(o,1)).join(''):`<p class="mut" style="margin:0 4px 8px;font-size:13px">Nenhuma conta vence hoje.</p>`);
   const p7=soma(pag.filter(o=>o.venc<=maisDias(H,7)),'pagar'),p30=soma(pag,'pagar'),r30=soma(A,'receber')+recTec();
   // saldo é da empresa: compara só com contas da empresa (sem as pessoais) e avisa quantas têm valor variável
   const pagE=pag.filter(o=>o.a!=='pes'),p30e=soma(pagE,'pagar'),nvar=pagE.filter(o=>o.varia&&!o.info).length,svar=nvar?' (sem '+nvar+' conta'+(nvar>1?'s':'')+' de valor variável)':'';
-  h+=`<div class="kgrid"><button class="kt" onclick="ir('prox')"><span class="l">Próximos 7 dias</span><span class="v">${brl0(p7)}</span><span class="s">com oficinas e corte</span></button><button class="kt" onclick="ir('prox')"><span class="l">Próximos 30 dias</span><span class="v">${brl0(p30)}</span><span class="s">a pagar</span></button></div>`;
+  h+=`<div class="kgrid" style="margin-top:16px"><button class="kt" onclick="ir('prox')"><span class="l">Próximos 7 dias</span><span class="v">${brl0(p7)}</span><span class="s">com oficinas e corte</span></button><button class="kt" onclick="ir('prox')"><span class="l">Próximos 30 dias</span><span class="v">${brl0(p30)}</span><span class="s">a pagar</span></button></div>`;
   const sd=cfg().saldo;
   h+=`<button class="todo" onclick="fSaldo()"><span class="ic" style="background:var(--soft);color:var(--acc)">🏦</span><span class="tx"><b>${sd!=null?'Saldo em caixa '+brl(sd):'Informar saldo em caixa'}</b><small>${sd!=null?(sd-p30e>=0?'Sobra '+brl0(sd-p30e)+' depois dos próximos 30 dias':'Faltam '+brl0(p30e-sd)+' para os próximos 30 dias')+svar+' · '+dbr(cfg().saldoEm):'para ver se dá para pagar tudo'}</small></span><span class="ar">›</span></button>`;
-  if(atr.length)h+=`<div class="sec-t"><span style="color:var(--bad)">Atrasadas</span></div>`+atr.map(o=>linha(o,1)).join('');
-  h+=`<div class="sec-t"><span>Hoje · ${dsem(H)} ${dbr(H)}</span></div>`+(hj.length?hj.map(o=>linha(o,1)).join(''):`<p class="mut" style="margin:0 4px 8px;font-size:13px">Nenhuma conta vence hoje.</p>`);
   if(s7.length)h+=`<div class="sec-t"><span>Próximos 7 dias</span><button onclick="ir('prox')">Ver tudo ›</button></div>`+s7.map(o=>linha(o,1)).join('');
   if(rec.length)h+=`<div class="sec-t"><span>A receber · 7 dias</span></div>`+rec.map(o=>linha(o,1)).join('');
   if(!Object.keys(D.contas||{}).filter(k=>k!=='cfg').length)h+=`<div class="card" style="margin-top:14px"><b>Comece pelas contas fixas</b><p class="mut" style="font-size:13px;margin:6px 0 0">Aluguel, água, luz, telefone, internet, imposto: cadastre uma vez, com o dia do vencimento, e elas aparecem todo mês sozinhas.</p><button class="btn" onclick="fConta()">+ Nova conta</button></div>`;
   return h}
 
-function vProx(){const H=hoje(),A=ocorr(maisDias(H,45)).filter(o=>!o.pago||o.venc>=H);let h=`<button class="tog2" onclick="ir('hoje')">‹ Hoje</button><h2 class="tt">Próximos 45 dias</h2>`;
+function vProx(){const H=hoje(),A=ocorr(maisDias(H,45)).filter(o=>!o.pago||o.venc>=H);let h=`<button class="tog2" onclick="ir('hoje')">‹ Hoje</button><h2 class="tt">Próximos 45 dias</h2>`+negChips();
   let ult='';A.filter(o=>!o.pago).forEach(o=>{const sem=o.venc<H?'Atrasadas':o.venc.slice(0,7);if(sem!==ult){ult=sem;const L=A.filter(x=>!x.pago&&(x.venc<H?'Atrasadas':x.venc.slice(0,7))===sem);h+=`<div class="sec-t"><span>${sem==='Atrasadas'?sem:MES[+sem.slice(5)-1]+' '+sem.slice(0,4)}</span><span>${brl0(soma(L,'pagar'))}</span></div>`}h+=linha(o,1)});
   if(!A.some(o=>!o.pago))h+='<p class="mut">Nada em aberto.</p>';return h}
 
@@ -772,7 +777,7 @@ function vCal(){const H=hoje();if(!CALM)CALM=H.slice(0,7);const y=+CALM.slice(0,
   const fim=CALM+'-'+pad(nd),L=ocorr(fim).filter(o=>o.venc.slice(0,7)===CALM),por={};L.forEach(o=>{(por[o.venc]=por[o.venc]||[]).push(o)});
   const totM=soma(L.filter(o=>!o.pago),'pagar'),pagoM=L.filter(o=>o.pago&&o.t==='pagar').reduce((s,o)=>s+(+o.v||0),0);
   const mv=d=>{let yy=y,mm=m+d;if(mm<1){mm=12;yy--}if(mm>12){mm=1;yy++}return yy+'-'+pad(mm)};
-  let h=negChips()+`<div class="calh"><button onclick="CALM='${mv(-1)}';CALD=null;render()">‹</button><b>${['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][m-1]} ${y}</b><button onclick="CALM='${mv(1)}';CALD=null;render()">›</button></div>
+  let h=segContas()+negChips()+`<div class="calh"><button onclick="CALM='${mv(-1)}';CALD=null;render()">‹</button><b>${['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][m-1]} ${y}</b><button onclick="CALM='${mv(1)}';CALD=null;render()">›</button></div>
   <div class="calk"><span>A pagar <b>${brl0(totM)}</b></span><span>Pago <b style="color:var(--ok)">${brl0(pagoM)}</b></span></div>
   <div class="cal">${['D','S','T','Q','Q','S','S'].map(d=>`<i>${d}</i>`).join('')}`;
   for(let i=0;i<ini;i++)h+='<span></span>';
@@ -781,12 +786,12 @@ function vCal(){const H=hoje();if(!CALM)CALM=H.slice(0,7);const y=+CALM.slice(0,
   h+='</div>';
   const dia=CALD&&CALD.slice(0,7)===CALM?CALD:(CALM===H.slice(0,7)?H:null);
   if(dia){const O=por[dia]||[];h+=`<div class="sec-t"><span>${dsem(dia)} ${dbr(dia)}</span><span>${O.length?brl0(soma(O.filter(o=>!o.pago),'pagar')):''}</span></div>`+(O.length?O.map(o=>linha(o,1)).join(''):'<p class="mut" style="margin:0 4px;font-size:13px">Nada neste dia.</p>')}
-  h+=`<button class="tog2" style="margin-top:14px" onclick="SEGC='fixas';CALV=0;render()">Ver lista de contas fixas e avulsas</button>`;
   return h}
-let CALV=1;
-function vContas(){if(CALV)return vCal();const C=Object.entries(D.contas||{}).filter(([k,c])=>k!=='cfg'&&c&&!c.cfg);
+function segContas(){const C=Object.entries((D&&D.contas)||{}).filter(([k,c])=>k!=='cfg'&&c&&!c.cfg),nf=C.filter(([,c])=>c.rec==='mensal'&&!c.off).length,na=C.filter(([,c])=>c.rec!=='mensal'&&!c.pago).length;
+  return `<h2 class="tt">Contas</h2><div class="chips seg4">${[['cal','Calendário'],['fixas','Fixas · '+nf],['avulsas','Avulsas · '+na],['pagas','Pagas']].map(([k,l])=>`<button class="${SEGC===k?'on':''}" onclick="SEGC='${k}';render()">${l}</button>`).join('')}</div>`}
+function vContas(){if(SEGC==='cal')return vCal();const C=Object.entries(D.contas||{}).filter(([k,c])=>k!=='cfg'&&c&&!c.cfg);
   const fx=C.filter(([,c])=>c.rec==='mensal'&&!c.off),av=C.filter(([,c])=>c.rec!=='mensal'&&!c.pago),pg=C.filter(([,c])=>c.rec!=='mensal'&&c.pago).sort((a,b)=>String(b[1].pagoEm).localeCompare(String(a[1].pagoEm))).slice(0,40);
-  let h=`<button class="tog2" onclick="CALV=1;render()">‹ Calendário</button><h2 class="tt">Contas</h2><div class="chips">${[['fixas','Fixas · '+fx.length],['avulsas','Avulsas · '+av.length],['pagas','Pagas']].map(([k,l])=>`<button class="${SEGC===k?'on':''}" onclick="SEGC='${k}';render()">${l}</button>`).join('')}</div>`;
+  let h=segContas();
   if(SEGC==='fixas'){const tot=fx.filter(([,c])=>(c.t||'pagar')==='pagar').reduce((s,[,c])=>s+(+c.v||0),0);
     h+=`<p class="mut" style="font-size:12.5px;margin:0 4px 10px">Repetem todo mês no mesmo dia. Fixas somam ${brl(tot)}/mês (sem as que variam).</p>`;
     h+=fx.sort((a,b)=>(+a[1].dia||0)-(+b[1].dia||0)).map(([id,c])=>`<div class="todo cx" onclick="fConta('${id}')"><span class="ic" style="background:var(--soft);color:var(--acc)">${ICAT[c.cat]||'•'}</span><span class="tx"><b>${esc(c.ds)}</b><small>dia ${c.dia} · ${esc(c.cat||'')}${c.a==='pes'?' · pessoal':''}</small></span><span class="vl">${+c.v?brl(c.v):'<small>varia</small>'}</span></div>`).join('')||'<p class="mut">Nenhuma conta fixa ainda.</p>'}
@@ -807,10 +812,44 @@ function vProd(){const H=hoje(),T=D.tec,O=D.ofi||[];let h=`<h2 class="tt">O que 
   if(T&&T.rec.length){h+=`<div class="sec-t"><span>Lucro a receber · tecido</span><span style="color:var(--ok)">${brl0(recAll())}</span></div>`+T.rec.map(r=>`<div class="todo cx"><span class="ic" style="background:var(--soft);color:var(--ok)">↘</span><span class="tx"><b>${esc(r.ds)}</b><small>entregue ${dbr(r.data)} · cliente deve ${brl(r.bruto)}, o resto paga o fornecedor</small></span><span class="vl" style="color:var(--ok)">${brl(r.v)}</span></div>`).join('')}
   return h}
 
-function vMais(){return `<h2 class="tt">Mais</h2>
-  <button class="todo" onclick="fSaldo()"><span class="ic" style="background:var(--soft);color:var(--acc)">🏦</span><span class="tx"><b>Saldo em caixa</b><small>${cfg().saldo!=null?brl(cfg().saldo)+' · '+dbr(cfg().saldoEm):'não informado'}</small></span><span class="ar">›</span></button>
-  <button class="todo" onclick="carregar(true)"><span class="ic" style="background:var(--soft);color:var(--acc)">↻</span><span class="tx"><b>Atualizar agora</b><small>busca contas, tecido e oficinas</small></span></button>
-  <button class="todo" onclick="sair()"><span class="ic" style="background:var(--soft);color:var(--acc)">⎋</span><span class="tx"><b>Sair</b><small>${VER}</small></span></button>`}
+function vMais(){return `<h2 class="tt">Todas as telas</h2><input id="tq" class="sbox" type="search" enterkeyhint="search" placeholder="Buscar: aluguel, luz, oficina, pagas…" value="${esc(TQ)}" oninput="TQ=this.value;$('#tqres').innerHTML=telasHTML(TQ)" autocomplete="off"><div id="tqres">${telasHTML(TQ)}</div>`}
+
+/* ===== Todas as telas: um lugar só para achar telas e contas (busca só no celular, sem rede) ===== */
+let TQ='',PREV='hoje';
+const semAc=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const TELA_NOME={hoje:'Hoje',prox:'Próximos 45 dias',contas:'Contas',prod:'Produção',mais:'Todas as telas',assist:'Vértice'};
+function TELAS(){let atr=0;try{atr=abertas(maisDias(hoje(),-1)).filter(o=>o.t==='pagar'&&!o.info).length}catch(e){}
+  return [
+  ['Contas a pagar',[['📅','Hoje: pagar hoje e atrasadas',"ir('hoje')",'inicio atrasada atrasadas vence hoje pagar',atr],
+    ['🗓','Próximos 45 dias',"ir('prox')",'semana mes 7 dias 30 dias proximas vencimentos quanto preciso'],
+    ['📆','Calendário do mês',"SEGC='cal';ir('contas')",'calendario dia mes'],
+    ['🔁','Contas fixas (todo mês)',"SEGC='fixas';ir('contas')",'fixa fixas mensal aluguel luz agua internet contador salario'],
+    ['🧾','Contas avulsas (uma vez só)',"SEGC='avulsas';ir('contas')",'avulsa avulsas unica boleto'],
+    ['✅','Contas pagas',"SEGC='pagas';ir('contas')",'paga pagas paguei historico quando paguei'],
+    ['➕','Nova conta',"fConta()",'cadastrar lancar adicionar criar nova']]],
+  ['Dinheiro',[['🏦','Saldo em caixa',"fSaldo()",'saldo banco sobra falta'],
+    ['↘','A receber',"ir('assist');pergAssist('A receber')",'receber recebi cliente devem atacado lucro']]],
+  ['Produção',[['✂️','O que a produção pede',"ir('prod')",'producao oficina oficinas costura corte cortador sabado tecido boleto fornecedor']]],
+  ['App',[['🤖','Vértice (perguntar)',"ir('assist')",'assistente perguntar voz'],
+    ['↻','Atualizar agora',"carregar(true)",'atualizar recarregar'],
+    ['⎋','Sair',"sair()",'sair trocar usuario '+VER]]]]}
+const rowT=(ic,t,go,sub,vl,bd)=>`<button class="todo" onclick="${go}"><span class="ic" style="background:var(--soft);color:var(--acc)">${ic}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${bd?`<span class="pill bad">${bd}</span>`:''}${vl?`<span class="vl" style="font-weight:800;white-space:nowrap">${vl}</span>`:'<span class="ar">›</span>'}</button>`;
+function contasAchadas(w){if(!w.length||!D)return [];const R=[];
+  Object.entries(D.contas||{}).forEach(([id,c])=>{if(id==='cfg'||!c||c.cfg)return;
+    const ult=c.rec==='mensal'?Object.entries(c.pagos||{}).sort((a,b)=>a[0].localeCompare(b[0])).pop():null;
+    const txt=[c.ds,c.cat,c.obs,c.t==='receber'?'receber':'pagar',c.a==='pes'?'pessoal':'empresa',c.neg==='tec'?'tecido':'confeccao',c.rec==='mensal'?'fixa todo mes dia '+c.dia:'avulsa',c.pago?'paga pago':'',+c.v?brl(c.v)+' '+c.v:''].join(' ');
+    if(!w.every(p=>semAc(txt).includes(p)))return;
+    const sub=c.rec==='mensal'?'todo mês · dia '+c.dia+(ult?' · último pago '+dbr(ult[1].em)+' ('+brl(ult[1].v)+')':' · ainda sem pagamento'):c.pago?'pago '+dbr(c.pagoEm):(c.t==='receber'?'receber ':'vence ')+dbr(c.venc);
+    R.push(rowT(ICAT[c.cat]||(c.t==='receber'?'↘':'•'),esc(c.ds),`fConta('${id}')`,esc(sub)+(c.a==='pes'?' · pessoal':''),+c.v?brl(c.v):'<small class="mut">varia</small>'))});
+  ((D.ofi)||[]).forEach(o=>{if(w.every(p=>semAc(o.nome+' oficina costura sabado').includes(p)))R.push(rowT('🪡',esc(o.nome),"ir('prod')",'oficina · pagar no sábado '+dbr(proxSab()),brl(o.v)))});
+  ((D.tec&&D.tec.rec)||[]).forEach(r=>{if(w.every(p=>semAc(r.ds+' receber cliente').includes(p)))R.push(rowT('↘',esc(r.ds),"ir('prod')",'lucro a receber · cliente deve '+brl(r.bruto),brl(r.v)))});
+  return R}
+function telasHTML(q){const w=semAc(q).split(/\s+/).filter(Boolean);let n=0;
+  let h=TELAS().map(([g,l])=>{const f=l.filter(t=>!w.length||w.every(p=>semAc(t[1]+' '+g+' '+t[3]).includes(p)));n+=f.length;if(!f.length)return'';
+    return `<h3>${g}</h3>`+f.map(([ic,t,go,,bd])=>rowT(ic,esc(t),`TQ='';${go}`,'','',bd?bd+' atrasada'+(bd>1?'s':''):'')).join('')}).join('');
+  const C=contasAchadas(w);if(C.length){n+=C.length;h=`<h3>Contas encontradas · ${C.length}</h3>`+C.slice(0,30).join('')+h}
+  return n?h:`<p class="mut" style="padding:14px 4px">Nada com “${esc(q)}”. Tente outra palavra ou pergunte ao Vértice.</p>`}
+function abrirBusca(){TQ='';ir('mais');setTimeout(()=>{const i=$('#tq');if(i)i.focus()},60)}
 
 /* ---------- formulários ---------- */
 let FC={};
@@ -853,11 +892,13 @@ function pergunta(msg,sim,perigo){return new Promise(res=>{const el=$('#cfm');
 /* ---------- navegação ---------- */
 const VIEWS={hoje:vHoje,prox:vProx,contas:vContas,prod:vProd,mais:vMais,assist:()=>vAssist()};
 const NAV={prox:'hoje'};
-function ir(t){TAB=t;window.scrollTo(0,0);render();if(t==='assist')fimChat()}
+function ir(t){if(t==='assist'&&TAB!=='assist')PREV=TAB;TAB=t;window.scrollTo(0,0);render();if(t==='assist')fimChat()}
 function render(){if(!D)return;const mb=$('#masb');if(mb&&!mb.innerHTML)mb.innerHTML=mascote();if(mb)mb.classList.toggle('on',TAB==='assist');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAV[TAB]||TAB)));
   const f=FILA.length?`<div class="fila"><span>${FILA.length} lançamento${FILA.length>1?'s':''} ${navigator.onLine?'sendo salvo…':'salvo no celular · envia quando tiver sinal'}</span>${navigator.onLine?'<button onclick="processaFila()">Enviar</button>':''}</div>`:'';
-  $('#view').innerHTML=f+(VIEWS[TAB]||vHoje)();$('#fab').style.display=/hoje|contas|prox/.test(TAB)?'':'none'}
+  const foc=document.activeElement&&document.activeElement.id==='tq';
+  try{const hb=document.querySelector('nav button[data-t=hoje]');let b=hb.querySelector('.bdg');const n=abertas(maisDias(hoje(),-1)).filter(o=>o.t==='pagar'&&!o.info).length;if(n){if(!b){b=document.createElement('span');b.className='bdg';hb.appendChild(b)}b.textContent=n;hb.setAttribute('aria-label','Hoje, '+n+' atrasada'+(n>1?'s':''))}else if(b){b.remove();hb.removeAttribute('aria-label')}}catch(e){}
+  $('#view').innerHTML=f+(VIEWS[TAB]||vHoje)();if(foc){const i=$('#tq');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}}$('#fab').style.display=/hoje|contas|prox/.test(TAB)?'':'none'}
 
 /* ---------- Vértice (perguntas por texto e voz) ---------- */
 let CH=null;
