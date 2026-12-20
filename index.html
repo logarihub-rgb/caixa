@@ -621,9 +621,9 @@ function ouvir(){const SR=window.SpeechRecognition||window.webkitSpeechRecogniti
    Abre do celular na hora (cache) e atualiza por trás. Lançamento aparece na hora e vai para o servidor numa fila. */
 const API='https://script.google.com/macros/s/AKfycbxjWT6DQ8x0DDpiM90QPeMKbzM9Na9yrV9I9Bj7ushiWNXoiAdPK_FuQ59IovZHwVpDEw/exec';
 const TEC_API='https://script.google.com/macros/s/AKfycbyQv3EXg8p4_41qEuMetFS5D7rf9SCjlbpyPJ3i71U3NaOEJM9qj5SaHOn49GnSwUYc/exec';
-const VER='caixa-v8';
+const VER='caixa-v9';
 const CATS=['Aluguel','Água','Luz','Telefone e internet','Impostos','Compra de tecido','Costura (oficinas)','Corte','Salários','Frete','Embalagem','Ads e taxas','Cartão','Outros'];
-let NEG=(()=>{try{return localStorage.getItem('cx_neg')||'conf'}catch(e){return 'conf'}})(),PIN='',D=null,TAB='hoje',SEGC='fixas',FILA=[],ENV=false,CARR=false;
+let NEG=(()=>{try{return localStorage.getItem('cx_neg')||'conf'}catch(e){return 'conf'}})(),PIN='',D=null,TAB='hoje',SEGC='fixas',FILA=[],ENV=false,CARR=false,GEN=0;
 
 const $=s=>document.querySelector(s);
 const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -633,11 +633,11 @@ const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hoje=()=>iso(new Date());
 const maisDias=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
-const dbr=s=>s&&/^\d{4}-/.test(s)?s.slice(8,10)+'/'+s.slice(5,7):(s||'—');
+const dbr=s=>s&&/^\d{4}-/.test(s)?s.slice(8,10)+'/'+s.slice(5,7):esc(s||'—');
 const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
 const dsem=s=>SEM[new Date(s+'T12:00').getDay()];
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const num=s=>{s=String(s==null?'':s).trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return +s||0};
+const num=s=>{s=String(s==null?'':s).replace(/R\$/g,'').replace(/\s/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return +s||0};
 const val=id=>($('#'+id)||{}).value;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function getStore(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -653,22 +653,22 @@ async function call(action,p){try{return await post(API,PIN,action,p)}catch(e){i
 /* ---------- login (usa o PIN de outro app da Logari neste aparelho) ---------- */
 async function entrar(p){PIN=(p||val('pin')||'').trim();if(!PIN)return;filaLoad();
   const c=getStore('cx_d_'+PIN);if(c){try{store('cx_pin',PIN);abrir();setD(JSON.parse(c),true);carregar();return}catch(e){}}
-  loading(true);try{await carregar(true,true);store('cx_pin',PIN);abrir()}catch(e){$('#lerr').textContent=/PIN/.test(e.message)?'PIN inválido':e.message;PIN=''}finally{loading(false)}}
+  loading(true);try{await carregar(true,true);store('cx_pin',PIN);store('cx_out');abrir()}catch(e){$('#lerr').textContent=/PIN/.test(e.message)?'PIN inválido':e.message;PIN=''}finally{loading(false)}}
 function abrir(){$('#login').style.display='none';$('#app').style.display='block'}
-function sair(){store('cx_pin');location.reload()}
+function sair(){const p=PIN;store('cx_pin');if(p){store('cx_d_'+p);try{localStorage.setItem('lg_pins',JSON.stringify(lgPins().filter(x=>x!==p)))}catch(e){}}store('cx_out','1');location.reload()}
 
 /* ---------- dados: contas (servidor) + produção (Estoque/Produção) + tecido ---------- */
 function setD(d,doCache){D=d;if(!doCache){store('cx_d_'+PIN,JSON.stringify(d))}const s=$('#sub');if(s)s.textContent=d.at?'atualizado '+d.at:'';render()}
 async function carregar(force,lancar){if(CARR)return;CARR=true;sync(true,'atualizando');
   try{
-    const [cx,pr,tc]=await Promise.allSettled([call('caixaGet'),call('dados',{force:false}),tecDados()]);
+    const g=GEN,[cx,pr,tc]=await Promise.allSettled([call('caixaGet'),call('dados',{force:false}),tecDados()]);
     if(cx.status==='rejected'){if(lancar)throw cx.reason;if(/PIN|permiss/i.test(cx.reason.message)){sair();return}throw cx.reason}
-    const nd={contas:cx.value.data||{},at:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
+    const nd={contas:GEN!==g&&D&&D.contas?D.contas:(cx.value.data||{}),at:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
       ofi:pr.status==='fulfilled'?ofiAberto(pr.value.data):(D&&D.ofi)||null,
       corte:pr.status==='fulfilled'?corteAberto(pr.value.data):(D&&D.corte)||0,
       tec:tc.status==='fulfilled'?tc.value:(D&&D.tec)||null,
       erroPrd:pr.status==='rejected',erroTec:tc.status==='rejected'};
-    aplicaFila(nd.contas);setD(nd);if(force&&!lancar)toast('Atualizado');
+    aplicaFila(nd.contas);setD(nd);if(force&&!lancar)toast('Atualizado');processaFila();
   }catch(e){if(lancar)throw e;toast(D?'Sem conexão — mostrando dados salvos':e.message)}
   finally{CARR=false;sync(FILA.length>0,FILA.length?'salvando':'')}}
 
@@ -703,10 +703,10 @@ async function tecDados(){const pins=[getStore('tec_pin'),PIN,...lgPins()].filte
 
 /* ---------- ocorrências: cada conta vira uma ou mais datas ---------- */
 const ultDia=(y,m)=>new Date(y,m,0).getDate();
-function ocorr(ate){const L=[],H=hoje(),C=(D&&D.contas)||{};
+function ocorr(ate){const L=[],H=hoje(),C=(D&&D.contas)||{},MIN24=(()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-24);return d.getFullYear()+'-'+pad(d.getMonth()+1)})();
   Object.entries(C).forEach(([id,c])=>{if(!c||c.cfg||c.off)return;
-    if(c.rec==='mensal'){const d0=c.desde||H.slice(0,7);let y=+d0.slice(0,4),m=+d0.slice(5,7);
-      for(let k=0;k<36;k++){const mk=y+'-'+pad(m),dia=Math.min(+c.dia||1,ultDia(y,m)),venc=mk+'-'+pad(dia);if(venc>ate)break;
+    if(c.rec==='mensal'){const d1=c.desde||H.slice(0,7),d0=d1>MIN24?d1:MIN24;let y=+d0.slice(0,4),m=+d0.slice(5,7);
+      for(let k=0;k<240;k++){const mk=y+'-'+pad(m),dia=Math.min(+c.dia||1,ultDia(y,m)),venc=mk+'-'+pad(dia);if(venc>ate)break;
         const pg=(c.pagos||{})[mk];if(!(c.ate&&mk>c.ate))L.push({id,mk,c,info:c.alerta?1:0,neg:c.neg||'conf',ds:c.ds,cat:c.cat,t:c.t||'pagar',a:c.a||'emp',v:pg?+pg.v:(+c.v||0),varia:!(+c.v),venc,pago:!!pg,pagoEm:pg&&pg.em,fixa:1});
         m++;if(m>12){m=1;y++}}}
     else if(c.venc&&c.venc<=ate)L.push({id,c,info:c.alerta?1:0,neg:c.neg||'conf',ds:c.ds,cat:c.cat,t:c.t||'pagar',a:c.a||'emp',v:c.pago?(+c.vPago||+c.v||0):(+c.v||0),varia:!(+c.v),venc:c.venc,pago:!!c.pago,pagoEm:c.pagoEm});
@@ -719,6 +719,9 @@ const abertas=ate=>ocorr(ate).filter(o=>!o.pago);
 const soma=(L,t)=>L.filter(o=>o.t===t&&!o.info).reduce((s,o)=>s+(+o.v||0),0);
 const ofiTotal=()=>NEG==='tec'?0:((D&&D.ofi)||[]).reduce((s,o)=>s+o.v,0);
 const recTec=()=>NEG==='conf'?0:((D&&D.tec&&D.tec.rec)||[]).reduce((s,o)=>s+o.v,0);
+// aba Produção e Vértice listam tudo, sem o filtro Confecção/Tecido: o total tem que somar o mesmo que a lista
+const ofiAll=()=>((D&&D.ofi)||[]).reduce((s,o)=>s+o.v,0);
+const recAll=()=>((D&&D.tec&&D.tec.rec)||[]).reduce((s,o)=>s+o.v,0);
 const cfg=()=>((D&&D.contas)||{}).cfg||{};
 
 /* ---------- fila de lançamentos ---------- */
@@ -727,7 +730,7 @@ function filaSave(){store('cx_fila_'+PIN,FILA.length?JSON.stringify(FILA):undefi
 function aplicaFila(C){FILA.forEach(it=>{if(it.data===null)delete C[it.id];else C[it.id]=it.data})}
 function salvaConta(id,data,msg){D.contas=D.contas||{};if(data===null)delete D.contas[id];else D.contas[id]=data;FILA.push({id,data});filaSave();store('cx_d_'+PIN,JSON.stringify(D));close_();render();toast(msg||'Salvo');processaFila()}
 async function processaFila(){if(ENV||!FILA.length)return;ENV=true;sync(true,'salvando');
-  while(FILA.length){const lote=FILA.slice(0,20);try{const r=await call('caixaPut',{itens:lote});FILA.splice(0,lote.length);filaSave();if(!FILA.length&&r.data){D.contas=r.data;store('cx_d_'+PIN,JSON.stringify(D))}}catch(e){if(!/Sem conexão/.test(e.message))toast('Não salvou: '+e.message);break}}
+  while(FILA.length){const lote=FILA.slice(0,20);try{const r=await call('caixaPut',{itens:lote});GEN++;FILA.splice(0,lote.length);filaSave();if(!FILA.length&&r.data){D.contas=r.data;store('cx_d_'+PIN,JSON.stringify(D))}}catch(e){if(!/Sem conexão/.test(e.message))toast('Não salvou: '+e.message);break}}
   ENV=false;sync(FILA.length>0,FILA.length?'na fila':'');render()}
 window.addEventListener('online',()=>processaFila());
 
@@ -746,9 +749,11 @@ function vHoje(){const H=hoje(),A=abertas(maisDias(H,30)),pag=A.filter(o=>o.t===
   const tHoje=soma(atr.concat(hj),'pagar'),n=atr.length+hj.length;
   let h=negChips()+`<div class="hero"><div class="hl">Pagar hoje</div><div class="num">${brl0(tHoje)}</div><div class="sub">${n?n+' conta'+(n>1?'s':'')+(atr.length?' · '+atr.length+' atrasada'+(atr.length>1?'s':''):''):'Nada para pagar hoje'}</div></div>`;
   const p7=soma(pag.filter(o=>o.venc<=maisDias(H,7)),'pagar'),p30=soma(pag,'pagar'),r30=soma(A,'receber')+recTec();
+  // saldo é da empresa: compara só com contas da empresa (sem as pessoais) e avisa quantas têm valor variável
+  const pagE=pag.filter(o=>o.a!=='pes'),p30e=soma(pagE,'pagar'),nvar=pagE.filter(o=>o.varia&&!o.info).length,svar=nvar?' (sem '+nvar+' conta'+(nvar>1?'s':'')+' de valor variável)':'';
   h+=`<div class="kgrid"><button class="kt" onclick="ir('prox')"><span class="l">Próximos 7 dias</span><span class="v">${brl0(p7)}</span><span class="s">com oficinas e corte</span></button><button class="kt" onclick="ir('prox')"><span class="l">Próximos 30 dias</span><span class="v">${brl0(p30)}</span><span class="s">a pagar</span></button></div>`;
   const sd=cfg().saldo;
-  h+=`<button class="todo" onclick="fSaldo()"><span class="ic" style="background:var(--soft);color:var(--acc)">🏦</span><span class="tx"><b>${sd!=null?'Saldo em caixa '+brl(sd):'Informar saldo em caixa'}</b><small>${sd!=null?(sd-p30>=0?'Sobra '+brl0(sd-p30)+' depois dos próximos 30 dias':'Faltam '+brl0(p30-sd)+' para os próximos 30 dias')+' · '+dbr(cfg().saldoEm):'para ver se dá para pagar tudo'}</small></span><span class="ar">›</span></button>`;
+  h+=`<button class="todo" onclick="fSaldo()"><span class="ic" style="background:var(--soft);color:var(--acc)">🏦</span><span class="tx"><b>${sd!=null?'Saldo em caixa '+brl(sd):'Informar saldo em caixa'}</b><small>${sd!=null?(sd-p30e>=0?'Sobra '+brl0(sd-p30e)+' depois dos próximos 30 dias':'Faltam '+brl0(p30e-sd)+' para os próximos 30 dias')+svar+' · '+dbr(cfg().saldoEm):'para ver se dá para pagar tudo'}</small></span><span class="ar">›</span></button>`;
   if(atr.length)h+=`<div class="sec-t"><span style="color:var(--bad)">Atrasadas</span></div>`+atr.map(o=>linha(o,1)).join('');
   h+=`<div class="sec-t"><span>Hoje · ${dsem(H)} ${dbr(H)}</span></div>`+(hj.length?hj.map(o=>linha(o,1)).join(''):`<p class="mut" style="margin:0 4px 8px;font-size:13px">Nenhuma conta vence hoje.</p>`);
   if(s7.length)h+=`<div class="sec-t"><span>Próximos 7 dias</span><button onclick="ir('prox')">Ver tudo ›</button></div>`+s7.map(o=>linha(o,1)).join('');
@@ -790,7 +795,7 @@ function vContas(){if(CALV)return vCal();const C=Object.entries(D.contas||{}).fi
   return h}
 
 function vProd(){const H=hoje(),T=D.tec,O=D.ofi||[];let h=`<h2 class="tt">O que a produção pede</h2>`;
-  const tf=T?T.forn.reduce((s,b)=>s+b.v,0):0,to=ofiTotal();
+  const tf=T?T.forn.reduce((s,b)=>s+b.v,0):0,to=ofiAll();
   h+=`<div class="hero sm"><div class="hl">Produção · entra na conta</div><div class="num">${brl0(to+(D.corte||0)+(T&&T.div?T.div.sua:0))}</div><div class="sub">sua parte do tecido + corte e costura (pagos no sábado)</div></div>`;
   const tm=T?(T.meu||[]).reduce((s,b)=>s+b.v,0):0;if(0)h+=`<div class="sec-t"><span>Tecido da Logari · na conta</span><span>${brl0(tm)}</span></div>`+T.meu.map(b=>linha({auto:'tecido',ds:b.ds,cat:'Compra de tecido',t:'pagar',v:b.v,venc:b.venc||H,pago:false},1)).join('');
   if(T&&T.div&&T.div.tf>0){const v=T.div,ln=(l,x,c)=>`<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${l}</span><b style="color:${c||'var(--ink)'}">${brl0(x)}</b></div>`;
@@ -799,7 +804,7 @@ function vProd(){const H=hoje(),T=D.tec,O=D.ofi||[];let h=`<h2 class="tt">O que 
   h+=`<div class="sec-t"><span>Oficinas · costura · sábado ${dbr(proxSab())}</span><span>${brl0(to)}</span></div>`;
   if(D.erroPrd&&!O.length)h+='<p class="mut" style="font-size:13px">Não consegui ler o app Produção agora.</p>';
   else h+=O.map(o=>`<div class="todo cx"><span class="ic" style="background:var(--soft);color:var(--acc)">🪡</span><span class="tx"><b>${esc(o.nome)}</b><small>${o.novoPc?o.novoPc.toLocaleString('pt-BR')+' pçs ainda sem fechamento · ':''}paga no app Produção</small></span><span class="vl">${brl(o.v)}</span></div>`).join('')||'<p class="mut" style="font-size:13px;margin:0 4px">Oficinas em dia.</p>';
-  if(T&&T.rec.length){h+=`<div class="sec-t"><span>Lucro a receber · tecido</span><span style="color:var(--ok)">${brl0(recTec())}</span></div>`+T.rec.map(r=>`<div class="todo cx"><span class="ic" style="background:var(--soft);color:var(--ok)">↘</span><span class="tx"><b>${esc(r.ds)}</b><small>entregue ${dbr(r.data)} · cliente deve ${brl(r.bruto)}, o resto paga o fornecedor</small></span><span class="vl" style="color:var(--ok)">${brl(r.v)}</span></div>`).join('')}
+  if(T&&T.rec.length){h+=`<div class="sec-t"><span>Lucro a receber · tecido</span><span style="color:var(--ok)">${brl0(recAll())}</span></div>`+T.rec.map(r=>`<div class="todo cx"><span class="ic" style="background:var(--soft);color:var(--ok)">↘</span><span class="tx"><b>${esc(r.ds)}</b><small>entregue ${dbr(r.data)} · cliente deve ${brl(r.bruto)}, o resto paga o fornecedor</small></span><span class="vl" style="color:var(--ok)">${brl(r.v)}</span></div>`).join('')}
   return h}
 
 function vMais(){return `<h2 class="tt">Mais</h2>
@@ -866,12 +871,12 @@ function responde(t){const q=norm(t),H=hoje();
   if(/hoje|agora/.test(q)&&/pag|venc|cont/.test(q)){const L=abertas(H).filter(o=>o.t==='pagar');return L.length?`<h4>Para pagar hoje: ${brl(soma(L,'pagar'))}</h4>${lista(L)}`:'Nada para pagar hoje.'}
   if(/atras/.test(q)){const L=abertas(maisDias(H,-1)).filter(o=>o.t==='pagar');return L.length?`<h4>Atrasadas: ${brl(soma(L,'pagar'))}</h4>${lista(L)}`:'Nenhuma conta atrasada.'}
   if(/tecido|fornecedor|boleto/.test(q)&&!/receb/.test(q)){const T=D.tec;if(!T)return 'Não consegui ler o app Tecido agora.';const t=T.forn.reduce((s,b)=>s+b.v,0);return T.forn.length?`<h4>Tecido em aberto: ${brl(t)}</h4>${T.forn.map(b=>lnA(esc(b.ds)+' · vence '+dbr(b.venc),brl(b.v))).join('')}`:'Nenhum boleto de tecido em aberto.'}
-  if(/oficin|costur/.test(q)){const O=D.ofi||[];return O.length?`<h4>Oficinas: ${brl(ofiTotal())}</h4>${O.map(o=>lnA(esc(o.nome),brl(o.v))).join('')}`:'Oficinas em dia.'}
-  if(/receb|receber|devem/.test(q)){const A=abertas(maisDias(H,30)).filter(o=>o.t==='receber');const T=(D.tec&&D.tec.rec)||[];return `<h4>A receber: ${brl(soma(A,'receber')+recTec())}</h4>${A.map(o=>lnA(esc(o.ds)+' · '+dbr(o.venc),brl(o.v))).join('')}${T.map(r=>lnA(esc(r.ds),brl(r.v))).join('')}`||'Nada a receber.'}
+  if(/oficin|costur/.test(q)){const O=D.ofi||[];return O.length?`<h4>Oficinas: ${brl(ofiAll())}</h4>${O.map(o=>lnA(esc(o.nome),brl(o.v))).join('')}`:'Oficinas em dia.'}
+  if(/receb|receber|devem/.test(q)){const A=abertas(maisDias(H,30)).filter(o=>o.t==='receber');const T=(D.tec&&D.tec.rec)||[];return `<h4>A receber: ${brl(soma(A,'receber')+recAll())}</h4>${A.map(o=>lnA(esc(o.ds)+' · '+dbr(o.venc),brl(o.v))).join('')}${T.map(r=>lnA(esc(r.ds),brl(r.v))).join('')}`||'Nada a receber.'}
   if(/fixa/.test(q)){const F=Object.values(D.contas||{}).filter(c=>c&&c.rec==='mensal');return F.length?`<h4>Contas fixas</h4>${F.sort((a,b)=>a.dia-b.dia).map(c=>lnA(esc(c.ds)+' · dia '+c.dia,+c.v?brl(c.v):'varia')).join('')}`:'Nenhuma conta fixa cadastrada.'}
   let dias=/semana|7 dias/.test(q)?7:/mes|30/.test(q)?30:/15/.test(q)?15:/amanha/.test(q)?1:0;
-  if(dias||/preciso|quanto/.test(q)){dias=dias||7;const L=abertas(maisDias(H,dias)).filter(o=>o.t==='pagar'),o=0,tot=soma(L,'pagar'),sd=cfg().saldo;
-    return `<h4>Para os próximos ${dias} dia${dias>1?'s':''}: ${brl(tot)}</h4>${lista(L)}${o?lnA('Oficinas em aberto',brl(o)):''}${sd!=null?`<p style="margin:8px 0 0">${sd>=tot?'Com o saldo de '+brl(sd)+', sobram '+brl(sd-tot)+'.':'Com o saldo de '+brl(sd)+', faltam '+brl(tot-sd)+'.'}</p>`:''}`}
+  if(dias||/preciso|quanto/.test(q)){dias=dias||7;const L=abertas(maisDias(H,dias)).filter(o=>o.t==='pagar'),o=0,tot=soma(L,'pagar'),sd=cfg().saldo,LE=L.filter(x=>x.a!=='pes'),totE=soma(LE,'pagar'),nv=LE.filter(x=>x.varia&&!x.info).length,sv=nv?' (sem '+nv+' conta'+(nv>1?'s':'')+' de valor variável)':'';
+    return `<h4>Para os próximos ${dias} dia${dias>1?'s':''}: ${brl(tot)}</h4>${lista(L)}${o?lnA('Oficinas em aberto',brl(o)):''}${sd!=null?`<p style="margin:8px 0 0">${sd>=totE?'Com o saldo de '+brl(sd)+', sobram '+brl(sd-totE)+sv+'.':'Com o saldo de '+brl(sd)+', faltam '+brl(totE-sd)+sv+'.'}</p>`:''}`}
   return 'Pergunte por exemplo: <b>o que pago hoje</b>, <b>quanto preciso esta semana</b>, <b>quanto devo de tecido</b>, <b>a receber</b>, <b>contas fixas</b>.'}
 function pergAssist(t){t=String(t||'').trim();if(!t)return;chLoad();
   if(/^limpar( conversa)?$/i.test(t)){CH=[];chSave();render();return}
@@ -879,7 +884,7 @@ function pergAssist(t){t=String(t||'').trim();if(!t)return;chLoad();
   CH.push({eu:1,t});CH.push({h:r});chSave();render();fimChat();if(VOZ){VOZ=false;falar(r)}}
 
 /* ---------- início ---------- */
-(function(){filaLoad;const p=getStore('cx_pin')||getStore('prd_pin')||lgPins()[0];if(p){PIN=p;filaLoad();entrar(p)}})();
+(function(){filaLoad;const p=getStore('cx_pin')||(getStore('cx_out')?'':getStore('prd_pin')||lgPins()[0]);if(p){PIN=p;filaLoad();entrar(p)}})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 <script>/* login por nome e senha (sessão de 30 dias) · o token entra no lugar do PIN */
